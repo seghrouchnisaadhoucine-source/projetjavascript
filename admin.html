@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Bibliothèque</title>
+    <link rel="stylesheet" href="adminstyle.css">
+</head>
+    <style>
+/* Style de la navbar latérale */
+.sidebar {
+    width: 150px;
+    background: #2c3e50;
+    color: white;
+    position: fixed;
+    height: 100vh;
+    padding: 20px 0;
+    left: 0;
+    top: 0;
+    z-index: 1000;
+}
+
+.sidebar-header {
+    padding: 20px;
+    text-align: center;
+    border-bottom: 1px solid #34495e;
+    margin-bottom: 20px;
+}
+
+.sidebar-header h3 {
+    margin: 0;
+    font-size: 1.5em;
+}
+
+.nav-links {
+    list-style: none;
+    padding: 0;
+}
+
+.nav-links li {
+    margin: 5px 0;
+}
+
+.nav-links a {
+    display: block;
+    padding: 12px 20px;
+    color: #ecf0f1;
+    text-decoration: none;
+    transition: all 0.3s;
+}
+
+.nav-links a:hover {
+    background: #34495e;
+    padding-left: 25px;
+}
+
+.nav-links a.active {
+    background: #3498db;
+    border-left: 4px solid #2980b9;
+}
+
+/* Contenu principal avec marge pour la navbar */
+.main-content {
+    margin-left: 250px;
+    padding: 20px;
+    min-height: 100vh;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .sidebar {
+        width: 200px;
+    }
+    .main-content {
+        margin-left: 200px;
+    }
+}
+</style>
+
+<!-- HTML de la navbar -->
+<nav class="sidebar">
+    <div class="sidebar-header">
+        <h3>📚 Bibliothèque</h3>
+    </div>
+    <ul class="nav-links">
+        <li><a href="Histoire.html">📖 Histoire</a></li>
+        <li><a href="sociologie.html">👥 sociologie</a></li>
+        <li><a href="gestion_temps.html">⏰ gestion du temps</a></li>
+    </ul>
+</nav>
+<body>
+    <div class="container">
+        <!-- En-tête administrateur -->
+        <div class="admin-header">
+            <div class="admin-info">
+                <div class="admin-avatar">A</div>
+                <div class="admin-details">
+                    <h2 id="adminName">Administrateur</h2>
+                    <div class="admin-role">Gestionnaire Bibliothèque</div>
+                </div>
+            </div>
+            <div class="admin-actions">
+                <button class="logout-btn" id="logoutBtn">🚪 Déconnexion</button>
+                <a href="dashboard.html" class="dashboard-btn">📊 Dashboard</a>
+            </div>
+        </div>
+
+        <!-- Section de bienvenue -->
+        <div class="welcome-section">
+            <h1 class="welcome-title">📚 Administration Bibliothèque</h1>
+            <p class="welcome-subtitle">Gérez l'ensemble du catalogue et des utilisateurs</p>
+        </div>
+
+        <!-- Barre de contrôle admin -->
+        <div class="admin-control-bar">
+            <div class="control-group">
+                <button class="action-btn primary" id="addBookBtn">
+                    <span class="btn-icon">➕</span>
+                    Ajouter un livre
+                </button>
+                <div class="stats">
+                    <span class="stat-item">
+                        <span class="stat-number" id="totalBooks">0</span>
+                        <span class="stat-label">Livres total</span>
+                    </span>
+                    <span class="stat-item">
+                        <span class="stat-number" id="borrowedBooks">0</span>
+                        <span class="stat-label">Empruntés</span>
+                    </span>
+                    <span class="stat-item">
+                        <span class="stat-number" id="availableBooks">0</span>
+                        <span class="stat-label">Disponibles</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="control-group">
+                <div class="search-box">
+                    <input type="text" id="searchInput" placeholder="🔍 Rechercher un livre...">
+                    <button id="clearSearch" class="clear-btn">×</button>
+                </div>
+                
+                <select id="statusFilter" class="filter-select">
+                    <option value="all">Tous les statuts</option>
+                    <option value="available">Disponibles</option>
+                    <option value="borrowed">Empruntés</option>
+                </select>
+                
+                <button class="export-btn" id="exportCSV">📊 Exporter CSV</button>
+            </div>
+        </div>
+
+        <!-- Liste des livres -->
+        <div class="table-section">
+            <div class="table-header">
+                <h3 class="section-title">📖 Catalogue des Livres</h3>
+                <div class="table-info" id="tableInfo">
+                    Affichage de <span id="startItem">0</span>-<span id="endItem">0</span> sur <span id="totalItems">0</span> livres
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table class="books-table">
+                    <thead>
+                        <tr>
+                            <th data-sort="title" class="sortable">
+                                Titre <span class="sort-indicator">↕️</span>
+                            </th>
+                            <th data-sort="author" class="sortable">
+                                Auteur <span class="sort-indicator">↕️</span>
+                            </th>
+                            <th data-sort="publisher" class="sortable">
+                                Éditeur <span class="sort-indicator">↕️</span>
+                            </th>
+                            <th data-sort="pages" class="sortable">
+                                Pages <span class="sort-indicator">↕️</span>
+                            </th>
+                            <th data-sort="status" class="sortable">
+                                Statut <span class="sort-indicator">↕️</span>
+                            </th>
+                            <th data-sort="borrowedBy" class="sortable">
+                                Emprunté par <span class="sort-indicator">↕️</span>
+                            </th>
+                            <th width="200">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="booksTableBody">
+                        <!-- Les lignes seront injectées ici -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="pagination-controls">
+                <div class="pagination-info">
+                    <span>Livres par page:</span>
+                    <select id="itemsPerPage" class="page-select">
+                        <option value="10">10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                    </select>
+                </div>
+                
+                <div class="pagination-buttons">
+                    <button id="firstPage" class="page-btn" disabled>«</button>
+                    <button id="prevPage" class="page-btn" disabled>‹</button>
+                    
+                    <div class="page-numbers" id="pageNumbers">
+                        <!-- Les numéros de page seront injectés ici -->
+                    </div>
+                    
+                    <button id="nextPage" class="page-btn">›</button>
+                    <button id="lastPage" class="page-btn">»</button>
+                </div>
+                
+                <div class="pagination-jump">
+                    <span>Aller à la page:</span>
+                    <input type="number" id="jumpPage" min="1" value="1" class="jump-input">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de confirmation de suppression -->
+    <div id="deleteModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🗑️ Confirmer la suppression</h3>
+                <button class="modal-close" id="closeDeleteModal">×</button>
+            </div>
+            <div class="modal-body">
+                <p>Êtes-vous sûr de vouloir supprimer le livre :</p>
+                <p class="book-to-delete"><strong id="deleteBookTitle"></strong></p>
+                <p class="warning-text">Cette action est irréversible !</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="cancelDelete">Annuler</button>
+                <button class="btn-danger" id="confirmDelete">Supprimer définitivement</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de formulaire livre -->
+    <div id="bookModal" class="modal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3 id="bookModalTitle">➕ Ajouter un livre</h3>
+                <button class="modal-close" id="closeBookModal">×</button>
+            </div>
+            <div class="modal-body">
+                <form id="bookForm" class="book-form">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="modalTitle">Titre *</label>
+                            <input type="text" id="modalTitle" required>
+                            <div class="error-message" id="titleError"></div>
+                        </div>
+                        <div class="form-group">
+                            <label for="modalAuthor">Auteur *</label>
+                            <input type="text" id="modalAuthor" required>
+                            <div class="error-message" id="authorError"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="modalPublisher">Éditeur *</label>
+                            <input type="text" id="modalPublisher" required>
+                            <div class="error-message" id="publisherError"></div>
+                        </div>
+                        <div class="form-group">
+                            <label for="modalPages">Pages *</label>
+                            <input type="number" id="modalPages" min="1" required>
+                            <div class="error-message" id="pagesError"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="modalIsBorrowed">Statut</label>
+                            <select id="modalIsBorrowed">
+                                <option value="false">Disponible</option>
+                                <option value="true">Emprunté</option>
+                            </select>
+                        </div>
+                        <div class="form-group" id="borrowedByGroup">
+                            <label for="modalBorrowedBy">Emprunté par</label>
+                            <input type="text" id="modalBorrowedBy" disabled>
+                        </div>
+                    </div>
+                    
+                    <div class="form-actions">
+                        <button type="button" class="btn-secondary" id="cancelBookForm">Annuler</button>
+                        <button type="submit" class="btn-primary" id="submitBookForm">Enregistrer</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page de détails livre -->
+    <div id="detailModal" class="modal">
+        <div class="modal-content large">
+            <div class="modal-header">
+                <h3>📖 Détails du livre</h3>
+                <button class="modal-close" id="closeDetailModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="bookDetails" class="book-details-content">
+                    <!-- Les détails seront injectés ici -->
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="backFromDetails">Retour</button>
+                <button class="btn-warning" id="editFromDetails">Modifier</button>
+                <button class="btn-danger" id="deleteFromDetails">Supprimer</button>
+                <button class="btn-info" id="exportPDF">📄 Exporter PDF</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    // Variables globales
+    let currentPage = 1;
+    let itemsPerPage = 10;
+    let totalPages = 1;
+    let currentSort = { column: 'title', direction: 'asc' };
+    let currentFilter = { search: '', status: 'all' };
+    let currentBookId = null;
+
+    // Récupérer l'utilisateur admin
+    const session = JSON.parse(localStorage.getItem('session'));
+    const adminEmail = session ? session.email : '';
+
+    // Mettre à jour le nom de l'admin
+    document.getElementById('adminName').textContent = adminEmail.split('@')[0];
+
+    // Déconnexion
+    document.getElementById('logoutBtn').onclick = function() {
+        localStorage.removeItem('session');
+        window.location.href = 'index.html';
+    };
+
+    // Fonctions CRUD (à adapter selon votre crud.js)
+    function getBooks() {
+        return JSON.parse(localStorage.getItem('books')) || [];
+    }
+
+    function getBookById(id) {
+        const books = getBooks();
+        return books.find(book => book.id === id);
+    }
+
+    function addBook(book) {
+        const books = getBooks();
+        book.id = books.length > 0 ? Math.max(...books.map(b => b.id)) + 1 : 1;
+        books.push(book);
+        localStorage.setItem('books', JSON.stringify(books));
+        showToast('Livre ajouté avec succès !');
+    }
+
+    function updateBook(book) {
+        const books = getBooks();
+        const index = books.findIndex(b => b.id === book.id);
+        if (index !== -1) {
+            books[index] = book;
+            localStorage.setItem('books', JSON.stringify(books));
+            showToast('Livre modifié avec succès !');
+        }
+    }
+
+    function deleteBook(id) {
+        const books = getBooks();
+        const filteredBooks = books.filter(book => book.id !== id);
+        localStorage.setItem('books', JSON.stringify(filteredBooks));
+        showToast('Livre supprimé avec succès !');
+    }
+
+    // Mettre à jour les statistiques
+function updateStats() {
+    const books = getFilteredBooks(); // Utiliser les livres FILTRÉS au lieu de tous les livres
+    const total = books.length;
+    const borrowed = books.filter(b => b.isBorrowed).length;
+    const available = total - borrowed;
+    
+    document.getElementById('totalBooks').textContent = total;
+    document.getElementById('borrowedBooks').textContent = borrowed;
+    document.getElementById('availableBooks').textContent = available;
+}
+
+    // Fonction pour filtrer et trier les livres
+    function getFilteredBooks() {
+        let books = getBooks();
+        
+        // Filtre de recherche
+        if (currentFilter.search) {
+            const searchTerm = currentFilter.search.toLowerCase();
+            books = books.filter(book => 
+                book.title.toLowerCase().includes(searchTerm) ||
+                book.author.toLowerCase().includes(searchTerm) ||
+                book.publisher.toLowerCase().includes(searchTerm)
+            );
+        }
+        
+        // Filtre de statut
+        if (currentFilter.status !== 'all') {
+            books = books.filter(book => 
+                currentFilter.status === 'available' ? !book.isBorrowed : book.isBorrowed
+            );
+        }
+        
+        // Tri des livres
+        books.sort((a, b) => {
+            let aVal, bVal;
+            
+            switch(currentSort.column) {
+                case 'title':
+                    aVal = a.title.toLowerCase();
+                    bVal = b.title.toLowerCase();
+                    break;
+                case 'author':
+                    aVal = a.author.toLowerCase();
+                    bVal = b.author.toLowerCase();
+                    break;
+                case 'publisher':
+                    aVal = a.publisher.toLowerCase();
+                    bVal = b.publisher.toLowerCase();
+                    break;
+                case 'pages':
+                    aVal = a.pages;
+                    bVal = b.pages;
+                    break;
+                case 'status':
+                    aVal = a.isBorrowed ? 1 : 0;
+                    bVal = b.isBorrowed ? 1 : 0;
+                    break;
+                case 'borrowedBy':
+                    aVal = (a.borrowedBy || '').toLowerCase();
+                    bVal = (b.borrowedBy || '').toLowerCase();
+                    break;
+                default:
+                    aVal = a.title.toLowerCase();
+                    bVal = b.title.toLowerCase();
+            }
+            
+            if (currentSort.direction === 'asc') {
+                return aVal < bVal ? -1 : aVal > bVal ? 1 : 0;
+            } else {
+                return aVal > bVal ? -1 : aVal < bVal ? 1 : 0;
+            }
+        });
+        
+        return books;
+    }
+
+    // Fonction pour afficher le tableau
+    function renderTable() {
+        const books = getFilteredBooks();
+        updateStats();
+        const startIndex = (currentPage - 1) * itemsPerPage;
+        const endIndex = Math.min(startIndex + itemsPerPage, books.length);
+        const pageBooks = books.slice(startIndex, endIndex);
+        
+        // Mettre à jour les informations
+        document.getElementById('startItem').textContent = books.length > 0 ? startIndex + 1 : 0;
+        document.getElementById('endItem').textContent = endIndex;
+        document.getElementById('totalItems').textContent = books.length;
+        
+        let html = '';
+        
+        if (pageBooks.length === 0) {
+            html = `
+                <tr>
+                    <td colspan="7" class="no-data">
+                        <div class="empty-state">
+                            <div class="empty-icon">📚</div>
+                            <h3>Aucun livre trouvé</h3>
+                            <p>Aucun livre ne correspond à vos critères de recherche.</p>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        } else {
+            pageBooks.forEach(book => {
+                html += `
+                    <tr>
+                        <td class="book-title-cell clickable" onclick="showBookDetails(${book.id})">${book.title}</td>
+                        <td>${book.author}</td>
+                        <td>${book.publisher}</td>
+                        <td class="pages-cell">${book.pages}</td>
+                        <td>
+                            <span class="status-badge ${book.isBorrowed ? 'borrowed' : 'available'}">
+                                ${book.isBorrowed ? '📌 Emprunté' : '✅ Disponible'}
+                            </span>
+                        </td>
+                        <td>${book.isBorrowed ? (book.borrowedBy || 'Inconnu') : '-'}</td>
+                        <td class="actions-cell">
+                            <button class="action-btn info" onclick="showBookDetails(${book.id})" title="Voir les détails">👁️</button>
+                            <button class="action-btn warning" onclick="editBook(${book.id})" title="Modifier">✏️</button>
+                            <button class="action-btn danger" onclick="confirmDelete(${book.id})" title="Supprimer">🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+        
+        document.getElementById('booksTableBody').innerHTML = html;
+        updatePagination(books.length);
+        updateStats();
+    }
+
+    // Fonction pour afficher les détails d'un livre
+    window.showBookDetails = function(id) {
+        const book = getBookById(id);
+        if (!book) return;
+        
+        currentBookId = id;
+        const detailsHtml = `
+            <div class="detail-section">
+                <h4>Informations du livre</h4>
+                <div class="detail-grid">
+                    <div class="detail-item">
+                        <label>Titre:</label>
+                        <span>${book.title}</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Auteur:</label>
+                        <span>${book.author}</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Éditeur:</label>
+                        <span>${book.publisher}</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Pages:</label>
+                        <span>${book.pages}</span>
+                    </div>
+                    <div class="detail-item">
+                        <label>Statut:</label>
+                        <span class="status-badge ${book.isBorrowed ? 'borrowed' : 'available'}">
+                            ${book.isBorrowed ? 'Emprunté' : 'Disponible'}
+                        </span>
+                    </div>
+                    ${book.isBorrowed ? `
+                    <div class="detail-item">
+                        <label>Emprunté par:</label>
+                        <span>${book.borrowedBy || 'Inconnu'}</span>
+                    </div>
+                    ` : ''}
+                    <div class="detail-item">
+                        <label>ID:</label>
+                        <span>${book.id}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="detail-notes">
+                <h4>Historique</h4>
+                <p>Livre ${book.isBorrowed ? 'actuellement emprunté' : 'disponible à l\'emprunt'}.</p>
+                ${book.isBorrowed ? `<p>Emprunté par: <strong>${book.borrowedBy || 'Inconnu'}</strong></p>` : ''}
+            </div>
+        `;
+        
+        document.getElementById('bookDetails').innerHTML = detailsHtml;
+        document.getElementById('detailModal').style.display = 'block';
+    };
+
+    // Fonction pour éditer un livre
+    window.editBook = function(id) {
+        const book = getBookById(id);
+        if (!book) return;
+        
+        currentBookId = id;
+        document.getElementById('bookModalTitle').textContent = '✏️ Modifier le livre';
+        document.getElementById('modalTitle').value = book.title;
+        document.getElementById('modalAuthor').value = book.author;
+        document.getElementById('modalPublisher').value = book.publisher;
+        document.getElementById('modalPages').value = book.pages;
+        document.getElementById('modalIsBorrowed').value = book.isBorrowed.toString();
+        document.getElementById('modalBorrowedBy').value = book.borrowedBy || '';
+        document.getElementById('modalBorrowedBy').disabled = !book.isBorrowed;
+        
+        document.getElementById('bookModal').style.display = 'block';
+        document.getElementById('detailModal').style.display = 'none';
+    };
+
+    // Fonction pour confirmer la suppression
+    window.confirmDelete = function(id) {
+        const book = getBookById(id);
+        if (!book) return;
+        
+        currentBookId = id;
+        document.getElementById('deleteBookTitle').textContent = `"${book.title}"`;
+        document.getElementById('deleteModal').style.display = 'block';
+    };
+
+    // Gestion des modals
+    function setupModals() {
+        // Modal de suppression
+        document.getElementById('closeDeleteModal').onclick = () => {
+            document.getElementById('deleteModal').style.display = 'none';
+        };
+        
+        document.getElementById('cancelDelete').onclick = () => {
+            document.getElementById('deleteModal').style.display = 'none';
+        };
+        
+        document.getElementById('confirmDelete').onclick = () => {
+            if (currentBookId) {
+                deleteBook(currentBookId);
+                renderTable();
+                document.getElementById('deleteModal').style.display = 'none';
+                if (document.getElementById('detailModal').style.display === 'block') {
+                    document.getElementById('detailModal').style.display = 'none';
+                }
+            }
+        };
+
+        // Modal livre
+        document.getElementById('closeBookModal').onclick = () => {
+            document.getElementById('bookModal').style.display = 'none';
+        };
+        
+        document.getElementById('cancelBookForm').onclick = () => {
+            document.getElementById('bookModal').style.display = 'none';
+        };
+
+        // Modal détails
+        document.getElementById('closeDetailModal').onclick = () => {
+            document.getElementById('detailModal').style.display = 'none';
+        };
+        
+        document.getElementById('backFromDetails').onclick = () => {
+            document.getElementById('detailModal').style.display = 'none';
+        };
+        
+        document.getElementById('editFromDetails').onclick = () => {
+            editBook(currentBookId);
+        };
+        
+        document.getElementById('deleteFromDetails').onclick = () => {
+            confirmDelete(currentBookId);
+        };
+
+        // Export PDF
+        document.getElementById('exportPDF').onclick = () => {
+            const book = getBookById(currentBookId);
+            if (book) {
+                // Simulation d'export PDF
+                const content = `
+                    FICHE LIVRE - ${book.title}
+                    =====================
+                    Titre: ${book.title}
+                    Auteur: ${book.author}
+                    Éditeur: ${book.publisher}
+                    Pages: ${book.pages}
+                    Statut: ${book.isBorrowed ? 'Emprunté' : 'Disponible'}
+                    ${book.isBorrowed ? `Emprunté par: ${book.borrowedBy || 'Inconnu'}` : ''}
+                    ID: ${book.id}
+                `;
+                
+                const blob = new Blob([content], { type: 'text/plain' });
+                const link = document.createElement('a');
+                const url = URL.createObjectURL(blob);
+                link.setAttribute('href', url);
+                link.setAttribute('download', `livre-${book.id}-${book.title.replace(/[^a-z0-9]/gi, '-')}.txt`);
+                link.click();
+                
+                showToast('Export PDF simulé (fichier texte généré)');
+            }
+        };
+    }
+
+    // Gestion du formulaire
+    function setupForm() {
+        document.getElementById('modalIsBorrowed').onchange = function() {
+            document.getElementById('modalBorrowedBy').disabled = this.value === 'false';
+        };
+
+        document.getElementById('bookForm').onsubmit = function(e) {
+            e.preventDefault();
+            
+            // Validation
+            const title = document.getElementById('modalTitle').value.trim();
+            const author = document.getElementById('modalAuthor').value.trim();
+            const publisher = document.getElementById('modalPublisher').value.trim();
+            const pages = parseInt(document.getElementById('modalPages').value);
+            const isBorrowed = document.getElementById('modalIsBorrowed').value === 'true';
+            const borrowedBy = document.getElementById('modalBorrowedBy').value.trim();
+            
+            // Réinitialiser les erreurs
+            document.querySelectorAll('.error-message').forEach(el => el.textContent = '');
+            
+            let isValid = true;
+            
+            if (!title) {
+                document.getElementById('titleError').textContent = 'Le titre est obligatoire';
+                isValid = false;
+            }
+            
+            if (!author) {
+                document.getElementById('authorError').textContent = 'L\'auteur est obligatoire';
+                isValid = false;
+            }
+            
+            if (!publisher) {
+                document.getElementById('publisherError').textContent = 'L\'éditeur est obligatoire';
+                isValid = false;
+            }
+            
+            if (!pages || pages < 1) {
+                document.getElementById('pagesError').textContent = 'Le nombre de pages doit être positif';
+                isValid = false;
+            }
+            
+            if (isBorrowed && !borrowedBy) {
+                document.getElementById('modalBorrowedBy').style.borderColor = '#f56565';
+                isValid = false;
+            }
+            
+            if (!isValid) return;
+            
+            const bookData = {
+                title,
+                author,
+                publisher,
+                pages,
+                isBorrowed,
+                borrowedBy: isBorrowed ? borrowedBy : ''
+            };
+            
+            if (currentBookId) {
+                bookData.id = currentBookId;
+                updateBook(bookData);
+            } else {
+                addBook(bookData);
+            }
+            
+            document.getElementById('bookModal').style.display = 'none';
+            renderTable();
+        };
+    }
+
+    // Ajouter un nouveau livre
+    document.getElementById('addBookBtn').onclick = function() {
+        currentBookId = null;
+        document.getElementById('bookModalTitle').textContent = '➕ Ajouter un livre';
+        document.getElementById('bookForm').reset();
+        document.getElementById('modalBorrowedBy').disabled = true;
+        document.querySelectorAll('.error-message').forEach(el => el.textContent = '');
+        document.getElementById('bookModal').style.display = 'block';
+    };
+
+    // Fonctions de pagination (identique à la version précédente)
+    // ... [le code de pagination reste le même] ...
+
+    // Export CSV
+    document.getElementById('exportCSV').onclick = function() {
+        const books = getFilteredBooks();
+        if (books.length === 0) {
+            showToast('Aucune donnée à exporter', true);
+            return;
+        }
+        
+        let csv = 'Titre,Auteur,Éditeur,Pages,Statut,Emprunté par\n';
+        books.forEach(book => {
+            const status = book.isBorrowed ? 'Emprunté' : 'Disponible';
+            const borrowedBy = book.isBorrowed ? book.borrowedBy || 'Inconnu' : '';
+            csv += `"${book.title}","${book.author}","${book.publisher}",${book.pages},${status},"${borrowedBy}"\n`;
+        });
+        
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const link = document.createElement('a');
+        const url = URL.createObjectURL(blob);
+        link.setAttribute('href', url);
+        link.setAttribute('download', 'bibliothèque-admin.csv');
+        link.click();
+        
+        showToast('Export CSV terminé !');
+    };
+
+    // Fonction pour afficher les notifications
+    function showToast(message, isError = false) {
+        const toast = document.createElement('div');
+        toast.className = `alert-toast ${isError ? 'error' : ''}`;
+        toast.textContent = message;
+        document.body.appendChild(toast);
+        
+        setTimeout(() => {
+            toast.remove();
+        }, 3000);
+    }
+
+    // Fermer les modals en cliquant à l'extérieur
+    window.onclick = function(event) {
+        const modals = document.querySelectorAll('.modal');
+        modals.forEach(modal => {
+            if (event.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+    };
+
+    // Initialisation
+    setupModals();
+    setupForm();
+    renderTable();
+    updateStats(); 
+    </script>
+</body>
+</html>

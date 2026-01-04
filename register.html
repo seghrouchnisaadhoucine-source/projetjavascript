@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inscription - Bibliothèque</title>
+    <link rel="stylesheet" href="style2.css">
+</head>
+
+    <style>
+/* Style de la navbar latérale */
+.sidebar {
+    width: 150px;
+    background: #2c3e50;
+    color: white;
+    position: fixed;
+    height: 100vh;
+    padding: 20px 0;
+    left: 0;
+    top: 0;
+    z-index: 1000;
+}
+
+.sidebar-header {
+    padding: 20px;
+    text-align: center;
+    border-bottom: 1px solid #34495e;
+    margin-bottom: 20px;
+}
+
+.sidebar-header h3 {
+    margin: 0;
+    font-size: 1.5em;
+}
+
+.nav-links {
+    list-style: none;
+    padding: 0;
+}
+
+.nav-links li {
+    margin: 5px 0;
+}
+
+.nav-links a {
+    display: block;
+    padding: 12px 20px;
+    color: #ecf0f1;
+    text-decoration: none;
+    transition: all 0.3s;
+}
+
+.nav-links a:hover {
+    background: #34495e;
+    padding-left: 25px;
+}
+
+.nav-links a.active {
+    background: #3498db;
+    border-left: 4px solid #2980b9;
+}
+
+/* Contenu principal avec marge pour la navbar */
+.main-content {
+    margin-left: 250px;
+    padding: 20px;
+    min-height: 100vh;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .sidebar {
+        width: 200px;
+    }
+    .main-content {
+        margin-left: 200px;
+    }
+}
+</style>
+
+<!-- HTML de la navbar -->
+<nav class="sidebar">
+    <div class="sidebar-header">
+        <h3>📚 Bibliothèque</h3>
+    </div>
+    <ul class="nav-links">
+        <li><a href="Histoire.html">📖 Histoire</a></li>
+        <li><a href="sociologie.html">👥 sociologie</a></li>
+        <li><a href="gestion_temps.html">⏰ gestion du temps</a></li>
+    </ul>
+</nav>
+
+<body>
+    <div class="container">
+        <div class="register-card">
+            <h2 class="register-title">📚 Créer un compte</h2>
+            
+            <form id="registerForm">
+                <div class="floating-label-group">
+                    <input type="email" class="floating-input" id="email" placeholder=" " required>
+                    <label for="email" class="floating-label">Email</label>
+                </div>
+                
+                <div class="floating-label-group">
+                    <input type="password" class="floating-input" id="password" placeholder=" " required>
+                    <label for="password" class="floating-label">Mot de passe</label>
+                    <button type="button" class="password-toggle">👁️</button>
+                    <div class="password-strength">
+                        <div class="password-strength-bar"></div>
+                    </div>
+                </div>
+                
+                <button type="submit" class="btn-primary">S'inscrire</button>
+                <a href="index.html" class="btn-link">Retour à la connexion</a>
+            </form>
+            
+            <div id="registerMsg"></div>
+        </div>
+    </div>
+
+    <script>
+    // Fonction pour évaluer la force du mot de passe
+    function checkPasswordStrength(password) {
+        const strength = document.querySelector('.password-strength');
+        const bar = document.querySelector('.password-strength-bar');
+        
+        let score = 0;
+        if (password.length >= 8) score++;
+        if (/[A-Z]/.test(password)) score++;
+        if (/[0-9]/.test(password)) score++;
+        if (/[^A-Za-z0-9]/.test(password)) score++;
+        
+        strength.className = 'password-strength';
+        if (password.length === 0) {
+            bar.style.width = '0%';
+        } else if (score <= 1) {
+            strength.classList.add('weak');
+        } else if (score <= 2) {
+            strength.classList.add('medium');
+        } else {
+            strength.classList.add('strong');
+        }
+    }
+
+    // Basculer la visibilité du mot de passe
+    document.querySelector('.password-toggle').addEventListener('click', function() {
+        const passwordInput = document.getElementById('password');
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', 'type');
+        this.textContent = type === 'password' ? '👁️' : '👁️‍🗨️';
+    });
+
+    // Surveiller la force du mot de passe
+    document.getElementById('password').addEventListener('input', function() {
+        checkPasswordStrength(this.value);
+    });
+
+    // Récupère les utilisateurs depuis le localStorage ou initialise avec admin/user
+    function getUsers() {
+        const users = JSON.parse(localStorage.getItem('users'));
+        if (Array.isArray(users)) return users;
+        // Si pas d'utilisateurs, initialise avec admin et user
+        const defaultUsers = [
+            { email: 'admin@app.com', password: 'admin123', role: 'admin' },
+            { email: 'user@app.com', password: 'user123', role: 'user' }
+        ];
+        localStorage.setItem('users', JSON.stringify(defaultUsers));
+        return defaultUsers;
+    }
+
+    function saveUsers(users) {
+        localStorage.setItem('users', JSON.stringify(users));
+    }
+
+    document.getElementById('registerForm').onsubmit = function(e) {
+        e.preventDefault();
+        const email = document.getElementById('email').value.trim();
+        const password = document.getElementById('password').value;
+        
+        let users = getUsers();
+        if (users.find(u => u.email === email)) {
+            document.getElementById('registerMsg').innerHTML = '<div class="alert alert-danger">Cet email existe déjà.</div>';
+            return;
+        }
+        
+        users.push({ email, password, role: 'user' });
+        saveUsers(users);
+        document.getElementById('registerMsg').innerHTML = '<div class="alert alert-success">Inscription réussie ! <a href="index.html">Connectez-vous</a></div>';
+        document.getElementById('registerForm').reset();
+        checkPasswordStrength('');
+    };
+    </script>
+</body>
+</html>

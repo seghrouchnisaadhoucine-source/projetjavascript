@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Statistiques Bibliothèque</title>
+    <link rel="stylesheet" href="styledashboard.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+        <style>
+/* Style de la navbar latérale */
+.sidebar {
+    width: 150px;
+    background: #2c3e50;
+    color: white;
+    position: fixed;
+    height: 100vh;
+    padding: 20px 0;
+    left: 0;
+    top: 0;
+    z-index: 1000;
+}
+
+.sidebar-header {
+    padding: 20px;
+    text-align: center;
+    border-bottom: 1px solid #34495e;
+    margin-bottom: 20px;
+}
+
+.sidebar-header h3 {
+    margin: 0;
+    font-size: 1.5em;
+}
+
+.nav-links {
+    list-style: none;
+    padding: 0;
+}
+
+.nav-links li {
+    margin: 5px 0;
+}
+
+.nav-links a {
+    display: block;
+    padding: 12px 20px;
+    color: #ecf0f1;
+    text-decoration: none;
+    transition: all 0.3s;
+}
+
+.nav-links a:hover {
+    background: #34495e;
+    padding-left: 25px;
+}
+
+.nav-links a.active {
+    background: #3498db;
+    border-left: 4px solid #2980b9;
+}
+
+/* Contenu principal avec marge pour la navbar */
+.main-content {
+    margin-left: 250px;
+    padding: 20px;
+    min-height: 100vh;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .sidebar {
+        width: 200px;
+    }
+    .main-content {
+        margin-left: 200px;
+    }
+}
+</style>
+
+<!-- HTML de la navbar -->
+<nav class="sidebar">
+    <div class="sidebar-header">
+        <h3>📚 Bibliothèque</h3>
+    </div>
+    <ul class="nav-links">
+        <li><a href="Histoire.html">📖 Histoire</a></li>
+        <li><a href="sociologie.html">👥 sociologie</a></li>
+        <li><a href="gestion_temps.html">⏰ gestion du temps</a></li>
+    </ul>
+</nav>
+    <div class="dashboard-container">
+        <!-- Header -->
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h1><i class="icon-books"></i>Tableau de Bord Bibliothèque</h1>
+                <a href="admin.html" class="btn-back">
+                    <i class="icon-arrow-left"></i>Retour à l'Administration
+                </a>
+            </div>
+        </header>
+
+        <!-- KPI Cards -->
+        <section class="kpi-section">
+            <div class="kpi-container">
+                <div class="kpi-card">
+                    <div class="kpi-icon">
+                        <i class="icon-book-stack"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3 id="totalBooks">0</h3>
+                        <p>Total des Livres</p>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon">
+                        <i class="icon-users"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3 id="totalUsers">0</h3>
+                        <p>Utilisateurs Inscrits</p>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon">
+                        <i class="icon-book-borrowed"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3 id="borrowedBooks">0</h3>
+                        <p>Livres Empruntés</p>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon">
+                        <i class="icon-book-available"></i>
+                    </div>
+                    <div class="kpi-content">
+                        <h3 id="availableBooks">0</h3>
+                        <p>Livres Disponibles</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Grid -->
+        <section class="charts-section">
+            <div class="charts-grid">
+                <!-- Chart 1: Livres par Auteur -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Répartition des Livres par Auteur</h3>
+                        <div class="chart-actions">
+                            <button class="btn-chart-action active" data-type="bar">Barres</button>
+                            <button class="btn-chart-action" data-type="pie">Circulaire</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="booksByAuthor"></canvas>
+                    </div>
+                    <div class="chart-footer">
+                        <div class="chart-summary">
+                            <span id="authorSummary"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 2: Livres par Éditeur -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Répartition des Livres par Éditeur</h3>
+                        <div class="chart-actions">
+                            <button class="btn-chart-action active" data-type="pie">Circulaire</button>
+                            <button class="btn-chart-action" data-type="doughnut">Anneau</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="booksByPublisher"></canvas>
+                    </div>
+                    <div class="chart-footer">
+                        <div class="chart-summary">
+                            <span id="publisherSummary"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 3: Statut des Livres -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Statut des Livres</h3>
+                        <div class="chart-actions">
+                            <button class="btn-chart-action active" data-type="doughnut">Anneau</button>
+                            <button class="btn-chart-action" data-type="pie">Circulaire</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="borrowedVsAvailable"></canvas>
+                    </div>
+                    <div class="chart-footer">
+                        <div class="chart-stats">
+                            <div class="stat-item">
+                                <span class="stat-dot available"></span>
+                                <span>Disponibles: <strong id="availablePercent">0%</strong></span>
+                            </div>
+                            <div class="stat-item">
+                                <span class="stat-dot borrowed"></span>
+                                <span>Empruntés: <strong id="borrowedPercent">0%</strong></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 4: Utilisateurs par Rôle -->
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3>Répartition des Utilisateurs par Rôle</h3>
+                        <div class="chart-actions">
+                            <button class="btn-chart-action active" data-type="bar">Barres</button>
+                            <button class="btn-chart-action" data-type="pie">Circulaire</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="usersByRole"></canvas>
+                    </div>
+                    <div class="chart-footer">
+                        <div class="chart-summary">
+                            <span id="roleSummary"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart 5: Livres Empruntés par Utilisateur -->
+                <div class="chart-card full-width">
+                    <div class="chart-header">
+                        <h3>Livres Empruntés par Utilisateur</h3>
+                        <div class="chart-actions">
+                            <button class="btn-chart-action active" data-type="bar">Barres</button>
+                            <button class="btn-chart-action" data-type="line">Ligne</button>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="booksBorrowedByUser"></canvas>
+                    </div>
+                    <div class="chart-footer">
+                        <div class="chart-summary">
+                            <span id="borrowSummary"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Export Section -->
+        <section class="export-section">
+            <div class="export-container">
+                <button class="btn-export" id="exportDashboard">
+                    <i class="icon-download"></i>Exporter le Tableau de Bord
+                </button>
+                <span class="export-info">Dernière mise à jour: <span id="lastUpdate"></span></span>
+            </div>
+        </section>
+    </div>
+
+    <script>
+    // Récupération et traitement des données
+    const books = JSON.parse(localStorage.getItem('books') || '[]');
+    const users = JSON.parse(localStorage.getItem('users') || '[]');
+    
+    // Mise à jour des KPIs
+    document.getElementById('totalBooks').textContent = books.length.toLocaleString();
+    document.getElementById('totalUsers').textContent = users.length.toLocaleString();
+    const borrowed = books.filter(b => b.isBorrowed).length;
+    document.getElementById('borrowedBooks').textContent = borrowed.toLocaleString();
+    document.getElementById('availableBooks').textContent = (books.length - borrowed).toLocaleString();
+    
+    // Calcul des pourcentages
+    const borrowedPercent = books.length > 0 ? ((borrowed / books.length) * 100).toFixed(1) : 0;
+    const availablePercent = books.length > 0 ? (100 - borrowedPercent).toFixed(1) : 0;
+    document.getElementById('borrowedPercent').textContent = borrowedPercent + '%';
+    document.getElementById('availablePercent').textContent = availablePercent + '%';
+    
+    // Configuration des couleurs
+    const colorPalette = [
+        '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b',
+        '#858796', '#5a5c69', '#6f42c1', '#fd7e14', '#20c997'
+    ];
+    
+    // Fonction pour générer des couleurs uniques
+    function generateColors(count) {
+        const colors = [];
+        for (let i = 0; i < count; i++) {
+            colors.push(colorPalette[i % colorPalette.length]);
+        }
+        return colors;
+    }
+    
+    // 1. Nombre de livres par auteur
+    const authors = {};
+    books.forEach(b => { authors[b.author] = (authors[b.author]||0)+1; });
+    const authorColors = generateColors(Object.keys(authors).length);
+    
+    const authorChart = new Chart(document.getElementById('booksByAuthor'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(authors),
+            datasets: [{ 
+                label: 'Nombre de livres', 
+                data: Object.values(authors), 
+                backgroundColor: authorColors,
+                borderColor: authorColors.map(color => color.replace('0.6', '1')),
+                borderWidth: 2,
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                },
+                tooltip: {
+                    mode: 'index',
+                    intersect: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+    
+    // Résumé auteur
+    const topAuthor = Object.keys(authors).reduce((a, b) => authors[a] > authors[b] ? a : b);
+    document.getElementById('authorSummary').textContent = 
+        `${topAuthor} a le plus de livres (${authors[topAuthor]})`;
+    
+    // 2. Nombre de livres par éditeur
+    const publishers = {};
+    books.forEach(b => { publishers[b.publisher] = (publishers[b.publisher]||0)+1; });
+    const publisherColors = generateColors(Object.keys(publishers).length);
+    
+    const publisherChart = new Chart(document.getElementById('booksByPublisher'), {
+        type: 'pie',
+        data: {
+            labels: Object.keys(publishers),
+            datasets: [{ 
+                label: 'Livres par éditeur', 
+                data: Object.values(publishers), 
+                backgroundColor: publisherColors,
+                borderColor: '#fff',
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'right',
+                }
+            }
+        }
+    });
+    
+    // Résumé éditeur
+    const topPublisher = Object.keys(publishers).reduce((a, b) => publishers[a] > publishers[b] ? a : b);
+    document.getElementById('publisherSummary').textContent = 
+        `${topPublisher} représente ${((publishers[topPublisher] / books.length) * 100).toFixed(1)}% des livres`;
+    
+    // 3. Livres empruntés vs disponibles
+    const statusChart = new Chart(document.getElementById('borrowedVsAvailable'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Empruntés', 'Disponibles'],
+            datasets: [{ 
+                data: [borrowed, books.length - borrowed], 
+                backgroundColor: ['#e74a3b', '#1cc88a'],
+                borderColor: '#fff',
+                borderWidth: 3
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'bottom',
+                }
+            },
+            cutout: '60%'
+        }
+    });
+    
+    // 4. Utilisateurs par rôle
+    const roles = {};
+    users.forEach(u => { roles[u.role] = (roles[u.role]||0)+1; });
+    const roleColors = generateColors(Object.keys(roles).length);
+    
+    const roleChart = new Chart(document.getElementById('usersByRole'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(roles),
+            datasets: [{ 
+                label: 'Nombre d\'utilisateurs', 
+                data: Object.values(roles), 
+                backgroundColor: roleColors,
+                borderColor: roleColors.map(color => color.replace('0.6', '1')),
+                borderWidth: 2,
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+    
+    // Résumé rôle
+    const mainRole = Object.keys(roles).reduce((a, b) => roles[a] > roles[b] ? a : b);
+    document.getElementById('roleSummary').textContent = 
+        `${mainRole} représente ${((roles[mainRole] / users.length) * 100).toFixed(1)}% des utilisateurs`;
+    
+    // 5. Nombre de livres empruntés par utilisateur
+    const borrowedByUser = {};
+    books.filter(b => b.isBorrowed && b.borrowedBy).forEach(b => {
+        borrowedByUser[b.borrowedBy] = (borrowedByUser[b.borrowedBy]||0)+1;
+    });
+    
+    const borrowChart = new Chart(document.getElementById('booksBorrowedByUser'), {
+        type: 'bar',
+        data: {
+            labels: Object.keys(borrowedByUser),
+            datasets: [{ 
+                label: 'Livres empruntés', 
+                data: Object.values(borrowedByUser), 
+                backgroundColor: '#6f42c1',
+                borderColor: '#5a32a3',
+                borderWidth: 2,
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'top',
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    }
+                },
+                x: {
+                    grid: {
+                        display: false
+                    }
+                }
+            }
+        }
+    });
+    
+    // Résumé emprunts
+    const topBorrower = Object.keys(borrowedByUser).reduce((a, b) => borrowedByUser[a] > borrowedByUser[b] ? a : b);
+    document.getElementById('borrowSummary').textContent = 
+        `${topBorrower} a emprunté le plus de livres (${borrowedByUser[topBorrower]})`;
+    
+    // Mise à jour de la date
+    document.getElementById('lastUpdate').textContent = new Date().toLocaleString('fr-FR');
+    
+    // Gestion des changements de type de graphique
+    document.querySelectorAll('.btn-chart-action').forEach(button => {
+        button.addEventListener('click', function() {
+            const chartCard = this.closest('.chart-card');
+            const chartId = chartCard.querySelector('canvas').id;
+            const newType = this.dataset.type;
+            
+            // Retirer la classe active de tous les boutons du même card
+            chartCard.querySelectorAll('.btn-chart-action').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            // Activer le bouton cliqué
+            this.classList.add('active');
+            
+            // Changer le type de graphique
+            let chart;
+            switch(chartId) {
+                case 'booksByAuthor': chart = authorChart; break;
+                case 'booksByPublisher': chart = publisherChart; break;
+                case 'borrowedVsAvailable': chart = statusChart; break;
+                case 'usersByRole': chart = roleChart; break;
+                case 'booksBorrowedByUser': chart = borrowChart; break;
+            }
+            
+            if (chart) {
+                chart.config.type = newType;
+                chart.update();
+            }
+        });
+    });
+    
+    // Export du dashboard
+    document.getElementById('exportDashboard').addEventListener('click', function() {
+        alert('Fonctionnalité d\'export à implémenter');
+    });
+    </script>
+</body>
+</html>
